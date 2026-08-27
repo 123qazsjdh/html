@@ -1,0 +1,37 @@
+name: Build IPA (TrollStore)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build (no codesign)
+        run: |
+          xcodebuild \
+            -project HTMLRunner.xcodeproj \
+            -scheme HTMLRunner \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -r "build/Build/Products/Release-iphoneos/HTMLRunner.app" Payload/
+          zip -r HTMLRunner.ipa Payload
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HTMLRunner-ipa
+          path: HTMLRunner.ipa
